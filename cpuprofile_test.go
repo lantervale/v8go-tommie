@@ -71,3 +71,99 @@ func TestCPUProfile_Delete(t *testing.T) {
 	// noop when called multiple times
 	cpuProfile.Delete()
 }
+
+func TestCPUProfile_Samples(t *testing.T) {
+	t.Parallel()
+
+	ctx := v8.NewContext(nil)
+	iso := ctx.Isolate()
+	defer iso.Dispose()
+	defer ctx.Close()
+
+	cpuProfiler := v8.NewCPUProfilerWithOptions(iso, v8.CPUProfilerOptions{RecordSamples: true})
+	defer cpuProfiler.Dispose()
+
+	cpuProfile := cpuProfiler.Do("samples", func() {
+		_, err := ctx.RunScript(`function spin() { const until = Date.now() + 30; while (Date.now() < until) {} }; spin()`, "spin.js")
+		fatalIf(t, err)
+	})
+	defer cpuProfile.Delete()
+
+	count := cpuProfile.GetSamplesCount()
+	if count == 0 {
+		t.Fatal("expected samples in a 30ms spin")
+	}
+	spun := 0
+	previous := cpuProfile.GetStartTime()
+	for i := 0; i < count; i++ {
+		node := cpuProfile.GetSample(i)
+		if node == nil {
+			t.Fatalf("sample %d has no node", i)
+		}
+		if node.GetFunctionName() == "spin" {
+			spun++
+		}
+		at := cpuProfile.GetSampleTimestamp(i)
+		if at < previous || at > cpuProfile.GetEndTime() {
+			t.Fatalf("sample %d at %s is out of order, or outside the profile (%s to %s)",
+				i, at, cpuProfile.GetStartTime(), cpuProfile.GetEndTime())
+		}
+		previous = at
+	}
+	if spun == 0 {
+		t.Fatal("expected samples taken in spin")
+	}
+}
+
+func TestCPUProfiler_EagerLogging(t *testing.T) {
+	t.Parallel()
+
+	ctx := v8.NewContext(nil)
+	iso := ctx.Isolate()
+	defer iso.Dispose()
+	defer ctx.Close()
+
+	_, err := ctx.RunScript(`function spin() { const until = Date.now() + 30; while (Date.now() < until) {} }`, "spin.js")
+	fatalIf(t, err)
+
+	cpuProfiler := v8.NewCPUProfilerWithOptions(iso, v8.CPUProfilerOptions{EagerLogging: true, RecordSamples: true})
+	defer cpuProfiler.Dispose()
+
+	for i := 0; i < 2; i++ {
+		cpuProfile := cpuProfiler.Do("eager", func() {
+			_, err := ctx.RunScript(`spin()`, "call.js")
+			fatalIf(t, err)
+		})
+		spun := 0
+		for j := 0; j < cpuProfile.GetSamplesCount(); j++ {
+			if cpuProfile.GetSample(j).GetFunctionName() == "spin" {
+				spun++
+			}
+		}
+		cpuProfile.Delete()
+		if spun == 0 {
+			t.Fatalf("profile %d: expected samples taken in spin, compiled before the profiler was made", i)
+		}
+	}
+}
+
+func TestCPUProfile_NoSamplesUnlessRecorded(t *testing.T) {
+	t.Parallel()
+
+	ctx := v8.NewContext(nil)
+	iso := ctx.Isolate()
+	defer iso.Dispose()
+	defer ctx.Close()
+
+	cpuProfiler := v8.NewCPUProfiler(iso)
+	defer cpuProfiler.Dispose()
+
+	cpuProfile := cpuProfiler.Do("unrecorded", func() {
+		_, err := ctx.RunScript(`const until = Date.now() + 10; while (Date.now() < until) {}`, "spin.js")
+		fatalIf(t, err)
+	})
+	defer cpuProfile.Delete()
+	if n := cpuProfile.GetSamplesCount(); n != 0 {
+		t.Fatalf("expected no samples kept without RecordSamples, got %d", n)
+	}
+}

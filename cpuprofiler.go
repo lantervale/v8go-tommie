@@ -20,13 +20,43 @@ type CPUProfiler struct {
 	iso *Isolate
 }
 
+// CPUProfilerOptions are how a CPUProfiler profiles.
+type CPUProfilerOptions struct {
+	// EagerLogging has the profiler log the code the isolate compiles,
+	// which it needs to name the functions it samples, from when it is
+	// made until it is disposed of. Without it, the profiler logs code
+	// only while it collects a profile: StartProfiling, with no other
+	// profile under way, logs again every function compiled so far,
+	// which costs more the more code the isolate has.
+	EagerLogging bool
+
+	// RecordSamples has each profile keep its samples, in the order they
+	// were taken and with when, for GetSample and GetSampleTimestamp.
+	// Without it, a profile keeps only the counts in its tree.
+	RecordSamples bool
+}
+
 // CPUProfiler is used to control CPU profiling.
 func NewCPUProfiler(iso *Isolate) *CPUProfiler {
-	profiler := C.NewCPUProfiler(iso.ptr)
+	return NewCPUProfilerWithOptions(iso, CPUProfilerOptions{})
+}
+
+// NewCPUProfilerWithOptions makes a CPUProfiler that profiles as opts
+// says.
+func NewCPUProfilerWithOptions(iso *Isolate, opts CPUProfilerOptions) *CPUProfiler {
+	profiler := C.NewCPUProfiler(iso.ptr, cBool(opts.EagerLogging), cBool(opts.RecordSamples))
 	return &CPUProfiler{
 		p:   profiler,
 		iso: iso,
 	}
+}
+
+// cBool is b as C's int.
+func cBool(b bool) C.int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // Dispose will dispose the profiler.
@@ -100,12 +130,33 @@ func (c *CPUProfiler) StopProfiling(title string) *CPUProfile {
 
 	profile := C.CPUProfilerStopProfiling(c.p, tstr)
 
-	return &CPUProfile{
+	p := &CPUProfile{
 		p:               profile,
 		title:           C.GoString(profile.title),
 		root:            newCPUProfileNode(profile.root, nil),
 		startTimeOffset: time.Duration(profile.startTime) * time.Microsecond,
 		endTimeOffset:   time.Duration(profile.endTime) * time.Microsecond,
+	}
+	if count := int(profile.samplesCount); count > 0 {
+		nodes := map[int]*CPUProfileNode{}
+		indexNodes(p.root, nodes)
+		ids := unsafe.Slice(profile.sampleNodeIds, count)
+		stamps := unsafe.Slice(profile.sampleTimestamps, count)
+		p.samples = make([]*CPUProfileNode, count)
+		p.sampleTimestamps = make([]time.Duration, count)
+		for i := 0; i < count; i++ {
+			p.samples[i] = nodes[int(ids[i])]
+			p.sampleTimestamps[i] = time.Duration(stamps[i]) * time.Microsecond
+		}
+	}
+	return p
+}
+
+// indexNodes adds node and those under it to nodes, by their ids.
+func indexNodes(node *CPUProfileNode, nodes map[int]*CPUProfileNode) {
+	nodes[node.nodeId] = node
+	for _, child := range node.children {
+		indexNodes(child, nodes)
 	}
 }
 

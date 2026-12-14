@@ -53,6 +53,7 @@ typedef m_template* TemplatePtr;
 typedef struct {
   CpuProfilerPtr ptr;
   IsolatePtr iso;
+  bool recordSamples;
 } CPUProfiler;
 
 typedef struct CPUProfileNode {
@@ -75,11 +76,16 @@ typedef struct {
   CPUProfileNode* root;
   int64_t startTime;
   int64_t endTime;
+  int samplesCount;
+  unsigned* sampleNodeIds;
+  int64_t* sampleTimestamps;
 } CPUProfile;
 
 extern void Init();
 
-extern CPUProfiler* NewCPUProfiler(IsolatePtr iso_ptr);
+extern CPUProfiler* NewCPUProfiler(IsolatePtr iso_ptr,
+                                   int eager_logging,
+                                   int record_samples);
 extern void CPUProfilerDispose(CPUProfiler* ptr);
 extern void CPUProfilerStartProfiling(CPUProfiler* ptr, const char* title);
 extern CPUProfile* CPUProfilerStopProfiling(CPUProfiler* ptr,

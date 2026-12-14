@@ -103,7 +103,9 @@ ValuePtr IsolateThrowException(IsolatePtr iso, ValuePtr value) {
 
 /********** CpuProfiler **********/
 
-CPUProfiler* NewCPUProfiler(IsolatePtr iso_ptr) {
+CPUProfiler* NewCPUProfiler(IsolatePtr iso_ptr,
+                            int eager_logging,
+                            int record_samples) {
   Isolate* iso = static_cast<Isolate*>(iso_ptr);
   Locker locker(iso);
   Isolate::Scope isolate_scope(iso);
@@ -111,7 +113,9 @@ CPUProfiler* NewCPUProfiler(IsolatePtr iso_ptr) {
 
   CPUProfiler* c = new CPUProfiler;
   c->iso = iso;
-  c->ptr = CpuProfiler::New(iso);
+  c->recordSamples = record_samples != 0;
+  c->ptr = CpuProfiler::New(iso, kDebugNaming,
+                            eager_logging ? kEagerLogging : kLazyLogging);
   return c;
 }
 
@@ -136,7 +140,7 @@ void CPUProfilerStartProfiling(CPUProfiler* profiler, const char* title) {
   Local<String> title_str =
       String::NewFromUtf8(profiler->iso, title, NewStringType::kNormal)
           .ToLocalChecked();
-  profiler->ptr->StartProfiling(title_str);
+  profiler->ptr->StartProfiling(title_str, profiler->recordSamples);
 }
 
 CPUProfileNode* NewCPUProfileNode(const CpuProfileNode* ptr_) {
@@ -188,6 +192,15 @@ CPUProfile* CPUProfilerStopProfiling(CPUProfiler* profiler, const char* title) {
   profile->startTime = profile->ptr->GetStartTime();
   profile->endTime = profile->ptr->GetEndTime();
 
+  int count = profile->ptr->GetSamplesCount();
+  profile->samplesCount = count;
+  profile->sampleNodeIds = new unsigned[count];
+  profile->sampleTimestamps = new int64_t[count];
+  for (int i = 0; i < count; ++i) {
+    profile->sampleNodeIds[i] = profile->ptr->GetSample(i)->GetNodeId();
+    profile->sampleTimestamps[i] = profile->ptr->GetSampleTimestamp(i);
+  }
+
   return profile;
 }
 
@@ -208,6 +221,8 @@ void CPUProfileDelete(CPUProfile* profile) {
   free((void*)profile->title);
 
   CPUProfileNodeDelete(profile->root);
+  delete[] profile->sampleNodeIds;
+  delete[] profile->sampleTimestamps;
 
   delete profile;
 }

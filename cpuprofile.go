@@ -28,6 +28,12 @@ type CPUProfile struct {
 	// since some unspecified starting point.
 	// The point is equal to the starting point used by startTimeOffset.
 	endTimeOffset time.Duration
+
+	// samples are the nodes of the samples taken, in order, and
+	// sampleTimestamps when each was taken, from the starting point of
+	// startTimeOffset.
+	samples          []*CPUProfileNode
+	sampleTimestamps []time.Duration
 }
 
 // Returns CPU profile title.
@@ -43,6 +49,36 @@ func (c *CPUProfile) GetTopDownRoot() *CPUProfileNode {
 // Returns the duration of the profile.
 func (c *CPUProfile) GetDuration() time.Duration {
 	return c.endTimeOffset - c.startTimeOffset
+}
+
+// Returns the time the profile was started, since an unspecified
+// starting point that GetEndTime and GetSampleTimestamp share.
+func (c *CPUProfile) GetStartTime() time.Duration {
+	return c.startTimeOffset
+}
+
+// Returns the time the profile was stopped, from the starting point of
+// GetStartTime.
+func (c *CPUProfile) GetEndTime() time.Duration {
+	return c.endTimeOffset
+}
+
+// Returns the number of samples the profile took.
+func (c *CPUProfile) GetSamplesCount() int {
+	return len(c.samples)
+}
+
+// Returns the node of the top down call tree the sample at index was
+// taken in, index being from 0 to GetSamplesCount()-1, in the order the
+// samples were taken.
+func (c *CPUProfile) GetSample(index int) *CPUProfileNode {
+	return c.samples[index]
+}
+
+// Returns the time the sample at index was taken, from the starting
+// point of GetStartTime.
+func (c *CPUProfile) GetSampleTimestamp(index int) time.Duration {
+	return c.sampleTimestamps[index]
 }
 
 // Deletes the profile and removes it from CpuProfiler's list.
