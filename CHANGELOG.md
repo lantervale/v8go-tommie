@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Add experimental ES module support: `Isolate.CompileModule`, `Module.Instantiate` with a `ModuleResolver`, `Module.Evaluate` and `Module.Namespace`. Resolver errors can be matched with `errors.Is` on the error from `Module.Instantiate`. Dynamic `import()` and `import.meta` aren't supported yet. Based on [#103](https://github.com/tommie/v8go/pull/103).
+- Add `Module.Delete`, to release a module before its isolate is disposed.
 - Add `NewCPUProfilerWithOptions`, with eager code logging and per-sample timestamps.
 
 ### Changed

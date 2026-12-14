@@ -130,6 +130,18 @@ func (i *Isolate) CompileModule(source, origin string) (*Module, error) {
 	return m, nil
 }
 
+// Delete releases the module before its Isolate is disposed. The module
+// must not be used afterwards. Calling it again does nothing.
+func (m *Module) Delete() {
+	if m.ptr == nil || m.iso.ptr == nil {
+		return
+	}
+
+	delete(m.iso.modules, m.ptr)
+	C.ModuleDelete(m.iso.ptr, m.ptr)
+	m.ptr = nil
+}
+
 // Status returns the module's status.
 func (m *Module) Status() ModuleStatus {
 	return ModuleStatus(C.ModuleGetStatus(m.iso.ptr, m.ptr))

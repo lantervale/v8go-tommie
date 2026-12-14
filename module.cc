@@ -76,6 +76,23 @@ RtnModule IsolateCompileModule(IsolatePtr iso, const char* s, const char* o) {
   return rtn;
 }
 
+void ModuleDelete(IsolatePtr iso, ModulePtr module) {
+  ISOLATE_SCOPE(iso);
+  m_ctx* ctx = isolateInternalContext(iso);
+  int hash = module->ptr.Get(iso)->GetIdentityHash();
+
+  auto range = ctx->modules.equal_range(hash);
+  for (auto it = range.first; it != range.second; ++it) {
+    if (it->second == module) {
+      ctx->modules.erase(it);
+      break;
+    }
+  }
+
+  module->ptr.Reset();
+  delete module;
+}
+
 int ModuleGetStatus(IsolatePtr iso, ModulePtr module) {
   ISOLATE_SCOPE(iso);
   return module->ptr.Get(iso)->GetStatus();

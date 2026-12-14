@@ -49,6 +49,7 @@ typedef struct {
 extern RtnModule IsolateCompileModule(IsolatePtr iso,
                                       const char* source,
                                       const char* origin);
+extern void ModuleDelete(IsolatePtr iso, ModulePtr module);
 extern int ModuleGetStatus(IsolatePtr iso, ModulePtr module);
 extern int ModuleScriptId(IsolatePtr iso, ModulePtr module);
 extern RtnError ModuleInstantiate(ContextPtr ctx, ModulePtr module);

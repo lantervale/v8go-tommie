@@ -92,6 +92,39 @@ func TestModuleWithoutImports(t *testing.T) {
 	}
 }
 
+func TestModuleDelete(t *testing.T) {
+	t.Parallel()
+
+	ctx, lines := newModuleContext(t)
+	deleted, err := ctx.Isolate().CompileModule(`export default 1;`, "deleted.js")
+	fatalIf(t, err)
+	deleted.Delete()
+	deleted.Delete()
+
+	r := newMapResolver(map[string]string{
+		"b": `export default 2;`,
+	})
+	_, p := runModule(t, ctx, `import b from "b"; print(b);`, r)
+
+	if got, want := p.State(), v8.Fulfilled; got != want {
+		t.Errorf("State: got %v, want %v", got, want)
+	}
+	if got, want := *lines, []string{"2"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("lines: got %v, want %v", got, want)
+	}
+}
+
+func TestModuleDeleteAfterDispose(t *testing.T) {
+	t.Parallel()
+
+	iso := v8.NewIsolate()
+	mod, err := iso.CompileModule(`export default 1;`, "main.js")
+	fatalIf(t, err)
+	iso.Dispose()
+
+	mod.Delete()
+}
+
 func TestModuleStatus(t *testing.T) {
 	t.Parallel()
 
