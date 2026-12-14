@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add `NewCPUProfilerWithOptions`, with eager code logging and per-sample timestamps.
+
 ### Changed
 - Auto-bumped V8 to 15.9.128.52.
 
