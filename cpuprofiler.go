@@ -20,9 +20,30 @@ type CPUProfiler struct {
 	iso *Isolate
 }
 
+// CPUProfilerOptions configures a CPUProfiler.
+type CPUProfilerOptions struct {
+	// EagerLogging logs code as V8 compiles it, instead of logging all
+	// existing code at each StartProfiling. Starting a profile is then
+	// cheap, at the cost of logging while no profile runs.
+	EagerLogging bool
+
+	// RecordSamples keeps each sample and its timestamp in the profile.
+	RecordSamples bool
+}
+
 // CPUProfiler is used to control CPU profiling.
 func NewCPUProfiler(iso *Isolate) *CPUProfiler {
-	profiler := C.NewCPUProfiler(iso.ptr)
+	return NewCPUProfilerWithOptions(iso, CPUProfilerOptions{})
+}
+
+// NewCPUProfilerWithOptions creates a CPUProfiler configured by opts.
+func NewCPUProfilerWithOptions(iso *Isolate, opts CPUProfilerOptions) *CPUProfiler {
+	cOptions := C.CPUProfilerOptions{
+		eagerLogging:  C.bool(opts.EagerLogging),
+		recordSamples: C.bool(opts.RecordSamples),
+	}
+	profiler := C.NewCPUProfiler(iso.ptr, cOptions)
+
 	return &CPUProfiler{
 		p:   profiler,
 		iso: iso,
@@ -100,12 +121,45 @@ func (c *CPUProfiler) StopProfiling(title string) *CPUProfile {
 
 	profile := C.CPUProfilerStopProfiling(c.p, tstr)
 
+	root := newCPUProfileNode(profile.root, nil)
+
 	return &CPUProfile{
 		p:               profile,
 		title:           C.GoString(profile.title),
-		root:            newCPUProfileNode(profile.root, nil),
+		root:            root,
 		startTimeOffset: time.Duration(profile.startTime) * time.Microsecond,
 		endTimeOffset:   time.Duration(profile.endTime) * time.Microsecond,
+		samples:         newCPUProfileSamples(profile, root),
+	}
+}
+
+func newCPUProfileSamples(profile *C.CPUProfile, root *CPUProfileNode) []cpuProfileSample {
+	count := int(profile.samplesCount)
+	if count == 0 {
+		return nil
+	}
+
+	nodeIds := unsafe.Slice(profile.sampleNodeIds, count)
+	timestamps := unsafe.Slice(profile.sampleTimestamps, count)
+
+	nodes := map[int]*CPUProfileNode{}
+	indexNodes(root, nodes)
+
+	samples := make([]cpuProfileSample, count)
+	for i := range samples {
+		samples[i] = cpuProfileSample{
+			node:      nodes[int(nodeIds[i])],
+			timestamp: time.Duration(timestamps[i]) * time.Microsecond,
+		}
+	}
+
+	return samples
+}
+
+func indexNodes(node *CPUProfileNode, nodes map[int]*CPUProfileNode) {
+	nodes[node.nodeId] = node
+	for _, child := range node.children {
+		indexNodes(child, nodes)
 	}
 }
 
