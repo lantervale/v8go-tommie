@@ -11,7 +11,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/tommie/v8go"
+	"github.com/lantervale/v8go-tommie"
 )
 
 func TestMain(m *testing.M) {

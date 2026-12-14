@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	v8 "github.com/tommie/v8go"
+	v8 "github.com/lantervale/v8go-tommie"
 )
 
 func TestCPUProfiler_Dispose(t *testing.T) {

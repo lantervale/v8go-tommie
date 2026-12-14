@@ -4,5 +4,5 @@
 package __atomic
 
 import (
-	_ "github.com/tommie/v8go/deps/include_libcxx/__atomic/support"
+	_ "github.com/lantervale/v8go-tommie/deps/include_libcxx/__atomic/support"
 )

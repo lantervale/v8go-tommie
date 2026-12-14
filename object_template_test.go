@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"testing"
 
-	v8 "github.com/tommie/v8go"
+	v8 "github.com/lantervale/v8go-tommie"
 )
 
 func TestObjectTemplate(t *testing.T) {

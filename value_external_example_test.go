@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	v8 "github.com/tommie/v8go"
+	v8 "github.com/lantervale/v8go-tommie"
 )
 
 // This example exposes a Go [strings.Builder] to JavaScript as the class

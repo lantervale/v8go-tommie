@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"testing"
 
-	v8 "github.com/tommie/v8go"
+	v8 "github.com/lantervale/v8go-tommie"
 )
 
 func TestContextExec(t *testing.T) {

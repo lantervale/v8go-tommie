@@ -1,4 +1,4 @@
-module github.com/tommie/v8go
+module github.com/lantervale/v8go-tommie
 
 go 1.19
 

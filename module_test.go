@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	v8 "github.com/tommie/v8go"
+	v8 "github.com/lantervale/v8go-tommie"
 )
 
 // newModuleContext returns a context with a print function, whose

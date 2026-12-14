@@ -4,5 +4,5 @@
 package cppgc
 
 import (
-	_ "github.com/tommie/v8go/deps/include/cppgc/internal"
+	_ "github.com/lantervale/v8go-tommie/deps/include/cppgc/internal"
 )

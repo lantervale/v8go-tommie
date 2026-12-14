@@ -4,6 +4,6 @@
 package include
 
 import (
-	_ "github.com/tommie/v8go/deps/include/cppgc"
-	_ "github.com/tommie/v8go/deps/include/libplatform"
+	_ "github.com/lantervale/v8go-tommie/deps/include/cppgc"
+	_ "github.com/lantervale/v8go-tommie/deps/include/libplatform"
 )

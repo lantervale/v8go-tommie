@@ -3,7 +3,7 @@ package v8go_test
 import (
 	"fmt"
 
-	v8 "github.com/tommie/v8go"
+	v8 "github.com/lantervale/v8go-tommie"
 )
 
 func ExampleIsolate_CompileModule() {
