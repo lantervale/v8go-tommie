@@ -1,6 +1,6 @@
 module github.com/lantervale/v8go-tommie
 
-go 1.19
+go 1.21
 
 require (
 	github.com/tommie/v8go/deps/android_amd64 v0.0.0-20261212163214-c4f64f06ef74

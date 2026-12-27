@@ -57,6 +57,7 @@ type Isolate struct {
 	cbMutex sync.RWMutex
 	cbSeq   int
 	cbs     map[int]FunctionCallbackWithError
+	plains  map[int]PlainFunctionCallback
 
 	// promiseRejectedCallback is called from goPromiseRejectedCallback.
 	promiseRejectedCallback PromiseRejectedCallback
@@ -147,6 +148,7 @@ func NewIsolate(opts ...IsolateOption) *Isolate {
 	iso := &Isolate{
 		ptr:     C.NewIsolate(cConstraints),
 		cbs:     make(map[int]FunctionCallbackWithError),
+		plains:  make(map[int]PlainFunctionCallback),
 		modules: make(map[C.ModulePtr]*Module),
 	}
 	if config.exceptionMessages {
@@ -391,4 +393,22 @@ func goPromiseRejectedCallback(ctxref int, event C.int, promise C.ValuePtr, valu
 		msg.Value = &Value{ptr: value, ctx: ctx}
 	}
 	cb(msg)
+}
+
+// registerPlainCallback registers both callbacks of a plain function under
+// one ref.
+func (i *Isolate) registerPlainCallback(plain PlainFunctionCallback, general FunctionCallbackWithError) int {
+	ref := i.registerCallback(general)
+
+	i.cbMutex.Lock()
+	i.plains[ref] = plain
+	i.cbMutex.Unlock()
+
+	return ref
+}
+
+func (i *Isolate) getPlainCallback(ref int) PlainFunctionCallback {
+	i.cbMutex.RLock()
+	defer i.cbMutex.RUnlock()
+	return i.plains[ref]
 }
