@@ -569,3 +569,54 @@ func TestNewIsolateWithConstraints(t *testing.T) {
 		t.Fatalf("Memory test completed unexpectedly: %v", val)
 	}
 }
+
+func TestIsolateAdjustExternalMemory(t *testing.T) {
+	t.Parallel()
+
+	iso := v8.NewIsolate()
+	defer iso.Dispose()
+	const change = 1 << 20
+
+	before := iso.AdjustExternalMemory(0)
+	if got := iso.AdjustExternalMemory(change); got != before+change {
+		t.Errorf("after 1 MiB more, V8 knows of %d bytes, want %d", got, before+change)
+	}
+	if got := iso.AdjustExternalMemory(-change); got != before {
+		t.Errorf("after 1 MiB less, V8 knows of %d bytes, want %d", got, before)
+	}
+}
+
+// TestIsolateAdjustExternalMemoryCollects drops small objects that each stand
+// for 100 KiB, far too few for V8 to collect them for their own size.
+func TestIsolateAdjustExternalMemoryCollects(t *testing.T) {
+	t.Parallel()
+
+	collected := func(told int64) bool {
+		iso := v8.NewIsolate()
+		defer iso.Dispose()
+		ctx := v8.NewContext(iso)
+		defer ctx.Close()
+
+		run := func(source string) string {
+			value, err := ctx.RunScript(source, "drop.js")
+			if err != nil {
+				t.Fatal(err)
+			}
+			return value.String()
+		}
+		run("const gone = new WeakRef({})")
+		for i := 0; i < 5000; i++ {
+			run("({})")
+			iso.AdjustExternalMemory(told)
+		}
+
+		return run("gone.deref() === undefined") == "true"
+	}
+
+	if collected(0) {
+		t.Skip("V8 collects them for their own size")
+	}
+	if !collected(100 << 10) {
+		t.Error("told of 500 MB behind them, V8 collected nothing")
+	}
+}
