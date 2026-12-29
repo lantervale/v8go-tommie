@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Auto-bumped V8 to 15.9.128.52.
 
+### Fixed
+- `Isolate.Dispose` lets go of the callbacks, so that what they hold is freed by the next garbage collection.
+
 ## [v0.45.0] - 2026-12-05
 
 ### Changed
