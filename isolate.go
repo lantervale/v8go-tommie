@@ -238,6 +238,14 @@ func (i *Isolate) GetHeapStatistics() HeapStatistics {
 	}
 }
 
+// AdjustExternalMemory tells V8 of a change, in bytes, of the memory outside
+// its heap that JavaScript objects keep alive, such as Go values they stand
+// for. V8 counts it as it decides when to collect garbage. It returns the
+// amount V8 knows of after the change.
+func (i *Isolate) AdjustExternalMemory(change int64) int64 {
+	return int64(C.IsolateAdjustExternalMemory(i.ptr, C.int64_t(change)))
+}
+
 // LowMemoryNotification tells V8 that the system is running low on
 // memory. V8 then performs a full garbage collection, and frees other
 // memory it can, e.g. caches.

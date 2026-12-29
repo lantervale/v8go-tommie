@@ -155,6 +155,16 @@ int IsolateIsExecutionTerminating(IsolatePtr iso) {
   return iso->IsExecutionTerminating();
 }
 
+// V8 would rather have an ExternalMemoryAccounter, which must be back at zero
+// before it goes. What Go tells of here ends with the isolate.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+int64_t IsolateAdjustExternalMemory(IsolatePtr iso, int64_t change) {
+  ISOLATE_SCOPE(iso);
+  return iso->AdjustAmountOfExternalAllocatedMemory(change);
+}
+#pragma GCC diagnostic pop
+
 void IsolateLowMemoryNotification(IsolatePtr iso) {
   ISOLATE_SCOPE(iso);
   iso->LowMemoryNotification();

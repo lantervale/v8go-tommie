@@ -60,6 +60,7 @@ extern void IsolateTerminateExecution(IsolatePtr ptr);
 extern void IsolateSetPromiseRejectedCallback(IsolatePtr iso, bool enable);
 extern int IsolateIsExecutionTerminating(IsolatePtr ptr);
 extern IsolateHStatistics IsolationGetHeapStatistics(IsolatePtr ptr);
+extern int64_t IsolateAdjustExternalMemory(IsolatePtr ptr, int64_t change);
 extern void IsolateLowMemoryNotification(IsolatePtr ptr);
 
 // Sets whether errors include a serialized exception message.
