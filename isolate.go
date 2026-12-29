@@ -297,7 +297,8 @@ func goWriteHeapSnapshotChunk(writerRef C.uintptr_t, data *C.char, size C.int) C
 	return 1
 }
 
-// Dispose will dispose the Isolate VM; subsequent calls will panic.
+// Dispose will dispose the Isolate VM; subsequent calls will panic. The
+// callbacks given to it are let go of.
 func (i *Isolate) Dispose() {
 	if i.ptr == nil {
 		return
@@ -305,6 +306,19 @@ func (i *Isolate) Dispose() {
 	C.IsolateDispose(i.ptr)
 	i.ptr = nil
 	i.modules = nil
+	i.forgetCallbacks()
+}
+
+// forgetCallbacks drops the callbacks and all they hold. A template has a
+// finalizer and refers to its isolate, so what the isolate still held would
+// outlive the first garbage collection after Dispose.
+func (i *Isolate) forgetCallbacks() {
+	i.cbMutex.Lock()
+	defer i.cbMutex.Unlock()
+
+	clear(i.cbs)
+	clear(i.plains)
+	i.promiseRejectedCallback = nil
 }
 
 // ThrowException schedules an exception to be thrown when returning to
