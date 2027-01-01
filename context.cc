@@ -32,8 +32,10 @@ ContextPtr NewContext(IsolatePtr iso,
   //
   // SetEmbedderDataV3 doesn't grow the embedder data array, unlike V2.
   static_assert(ContextDataIndex::REF < V8_EMBEDDER_DATA_ARRAY_SIZE);
+  static_assert(ContextDataIndex::WASM < V8_EMBEDDER_DATA_ARRAY_SIZE);
   Local<Context> local_ctx = Context::New(iso, nullptr, global_template);
   local_ctx->SetEmbedderDataV3(ContextDataIndex::REF, Integer::New(iso, ref));
+  local_ctx->SetEmbedderDataV3(ContextDataIndex::WASM, True(iso));
 
   m_ctx* ctx = new m_ctx;
   ctx->ptr.Reset(iso, local_ctx);
@@ -141,4 +143,42 @@ RtnValue RunScript(ContextPtr ctx, const char* source, const char* origin) {
 
   rtn.value = tracked_value(ctx, val);
   return rtn;
+}
+
+bool WasmCodeGenerationAllowed(Local<Context> context, Local<String> source) {
+  // The isolate's internal context has no data of its own.
+  if (context->GetNumberOfEmbedderDataFields() <= ContextDataIndex::WASM) {
+    return true;
+  }
+  return !context->GetEmbedderDataV2(ContextDataIndex::WASM)
+              .As<Value>()
+              ->IsFalse();
+}
+
+void ContextAllowCodeGenerationFromStrings(ContextPtr ctx, int allow) {
+  LOCAL_CONTEXT(ctx);
+  local_ctx->AllowCodeGenerationFromStrings(allow != 0);
+}
+
+void ContextAllowWasmCodeGeneration(ContextPtr ctx, int allow) {
+  LOCAL_CONTEXT(ctx);
+  local_ctx->SetEmbedderDataV3(ContextDataIndex::WASM,
+                               Boolean::New(iso, allow != 0));
+}
+
+void ContextSetCodeGenerationErrors(ContextPtr ctx,
+                                    const char* text,
+                                    int text_len,
+                                    const char* wasm,
+                                    int wasm_len) {
+  LOCAL_CONTEXT(ctx);
+  Local<String> message;
+  if (String::NewFromUtf8(iso, text, NewStringType::kNormal, text_len)
+          .ToLocal(&message)) {
+    local_ctx->SetErrorMessageForCodeGenerationFromStrings(message);
+  }
+  if (String::NewFromUtf8(iso, wasm, NewStringType::kNormal, wasm_len)
+          .ToLocal(&message)) {
+    local_ctx->SetErrorMessageForWasmCodeGeneration(message);
+  }
 }

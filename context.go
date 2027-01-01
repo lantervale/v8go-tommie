@@ -122,6 +122,41 @@ func (c *Context) PerformMicrotaskCheckpoint() {
 	C.IsolatePerformMicrotaskCheckpoint(c.iso.ptr)
 }
 
+// AllowCodeGenerationFromStrings says whether the scripts of the context may
+// turn text into code, with eval and the Function constructors. They may
+// unless told otherwise; where they may not, each throws an EvalError. Scripts
+// and modules run from Go are not held by it. It may be changed at any time,
+// also while a script runs.
+func (c *Context) AllowCodeGenerationFromStrings(allow bool) {
+	C.ContextAllowCodeGenerationFromStrings(c.ptr, cBool(allow))
+}
+
+// AllowWasmCodeGeneration says whether the scripts of the context may compile
+// WebAssembly, which AllowCodeGenerationFromStrings does not decide. They may
+// unless told otherwise; where they may not, it throws a CompileError.
+func (c *Context) AllowWasmCodeGeneration(allow bool) {
+	C.ContextAllowWasmCodeGeneration(c.ptr, cBool(allow))
+}
+
+// SetCodeGenerationErrors sets the messages of the errors thrown where
+// AllowCodeGenerationFromStrings and AllowWasmCodeGeneration forbid, text for
+// the first and wasm for the second.
+func (c *Context) SetCodeGenerationErrors(text, wasm string) {
+	cText := C.CString(text)
+	cWasm := C.CString(wasm)
+	defer C.free(unsafe.Pointer(cText))
+	defer C.free(unsafe.Pointer(cWasm))
+
+	C.ContextSetCodeGenerationErrors(c.ptr, cText, C.int(len(text)), cWasm, C.int(len(wasm)))
+}
+
+func cBool(b bool) C.int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 // Close will dispose the context and free the memory.
 // Access to any values associated with the context after calling Close may panic.
 func (c *Context) Close() {
