@@ -6,6 +6,7 @@
 
 #ifdef __cplusplus
 
+#include "deps/include/v8-callbacks.h"
 #include "deps/include/v8-persistent-handle.h"
 
 #include <unordered_map>
@@ -33,6 +34,10 @@ enum ContextDataIndex {
   // Is false where the context may not compile WebAssembly, see
   // AllowWasmCodeGeneration.
   WASM = 2,
+
+  // Is true where the next text may become code though no other may, see
+  // AllowNextCodeGenerationFromStrings.
+  NEXT = 3,
 };
 
 struct m_ctx {
@@ -51,6 +56,13 @@ typedef m_ctx* ContextPtr;
 // WebAssembly.
 extern bool WasmCodeGenerationAllowed(v8::Local<v8::Context> context,
                                       v8::Local<v8::String> source);
+
+// CodeGenerationFromStrings is what every isolate asks of a text that its
+// context may not turn into code.
+extern v8::ModifyCodeGenerationFromStringsResult CodeGenerationFromStrings(
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> source,
+    bool is_code_like);
 
 extern m_value* tracked_value(m_ctx* ctx, m_value* val);
 extern m_value* track_value(m_ctx* ctx, v8::Local<v8::Value> val);
@@ -77,6 +89,8 @@ extern RtnValue RunScript(ContextPtr ctx_ptr,
                           const char* source,
                           const char* origin);
 extern void ContextAllowCodeGenerationFromStrings(ContextPtr ctx, int allow);
+extern void ContextAllowNextCodeGenerationFromStrings(ContextPtr ctx,
+                                                      int allow);
 extern void ContextAllowWasmCodeGeneration(ContextPtr ctx, int allow);
 extern void ContextSetCodeGenerationErrors(ContextPtr ctx,
                                            const char* text,

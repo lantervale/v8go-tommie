@@ -33,9 +33,11 @@ ContextPtr NewContext(IsolatePtr iso,
   // SetEmbedderDataV3 doesn't grow the embedder data array, unlike V2.
   static_assert(ContextDataIndex::REF < V8_EMBEDDER_DATA_ARRAY_SIZE);
   static_assert(ContextDataIndex::WASM < V8_EMBEDDER_DATA_ARRAY_SIZE);
+  static_assert(ContextDataIndex::NEXT < V8_EMBEDDER_DATA_ARRAY_SIZE);
   Local<Context> local_ctx = Context::New(iso, nullptr, global_template);
   local_ctx->SetEmbedderDataV3(ContextDataIndex::REF, Integer::New(iso, ref));
   local_ctx->SetEmbedderDataV3(ContextDataIndex::WASM, True(iso));
+  local_ctx->SetEmbedderDataV3(ContextDataIndex::NEXT, False(iso));
 
   m_ctx* ctx = new m_ctx;
   ctx->ptr.Reset(iso, local_ctx);
@@ -158,6 +160,32 @@ bool WasmCodeGenerationAllowed(Local<Context> context, Local<String> source) {
 void ContextAllowCodeGenerationFromStrings(ContextPtr ctx, int allow) {
   LOCAL_CONTEXT(ctx);
   local_ctx->AllowCodeGenerationFromStrings(allow != 0);
+}
+
+ModifyCodeGenerationFromStringsResult CodeGenerationFromStrings(
+    Local<Context> context,
+    Local<Value> source,
+    bool is_code_like) {
+  // What is no text is no code either: eval gives it back as it is.
+  if (!source->IsString()) {
+    return {true, {}};
+  }
+  // The isolate's internal context has no data of its own.
+  if (context->GetNumberOfEmbedderDataFields() <= ContextDataIndex::NEXT ||
+      !context->GetEmbedderDataV2(ContextDataIndex::NEXT)
+           .As<Value>()
+           ->IsTrue()) {
+    return {false, {}};
+  }
+  context->SetEmbedderDataV3(ContextDataIndex::NEXT,
+                             False(Isolate::GetCurrent()));
+  return {true, {}};
+}
+
+void ContextAllowNextCodeGenerationFromStrings(ContextPtr ctx, int allow) {
+  LOCAL_CONTEXT(ctx);
+  local_ctx->SetEmbedderDataV3(ContextDataIndex::NEXT,
+                               Boolean::New(iso, allow != 0));
 }
 
 void ContextAllowWasmCodeGeneration(ContextPtr ctx, int allow) {

@@ -131,6 +131,14 @@ func (c *Context) AllowCodeGenerationFromStrings(allow bool) {
 	C.ContextAllowCodeGenerationFromStrings(c.ptr, cBool(allow))
 }
 
+// AllowNextCodeGenerationFromStrings lets one text become code, the next that a
+// script or a call from Go turns into it, where AllowCodeGenerationFromStrings
+// allows none. An eval within that text is a text of its own, and is not let
+// through. With false the one that was allowed, and not used, no longer is.
+func (c *Context) AllowNextCodeGenerationFromStrings(allow bool) {
+	C.ContextAllowNextCodeGenerationFromStrings(c.ptr, cBool(allow))
+}
+
 // AllowWasmCodeGeneration says whether the scripts of the context may compile
 // WebAssembly, which AllowCodeGenerationFromStrings does not decide. They may
 // unless told otherwise; where they may not, it throws a CompileError.

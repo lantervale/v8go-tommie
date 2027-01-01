@@ -93,6 +93,7 @@ IsolatePtr NewIsolate(IsolateConstraintsPtr constraints) {
 
   iso->SetCaptureStackTraceForUncaughtExceptions(true);
   iso->SetAllowWasmCodeGenerationCallback(WasmCodeGenerationAllowed);
+  iso->SetModifyCodeGenerationFromStringsCallback(CodeGenerationFromStrings);
 
   // Try to catch the OOM condition and stop execution before killing the
   // process

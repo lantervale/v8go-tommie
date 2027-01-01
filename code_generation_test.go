@@ -160,3 +160,58 @@ func TestContextAllowCodeGenerationWhileAScriptRuns(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestContextAllowNextCodeGenerationFromStrings(t *testing.T) {
+	t.Parallel()
+
+	ctx := v8.NewContext()
+	defer ctx.Isolate().Dispose()
+	defer ctx.Close()
+	ctx.AllowCodeGenerationFromStrings(false)
+
+	ctx.AllowNextCodeGenerationFromStrings(true)
+	value, err := ctx.RunScript(`
+		const tries = (text) => { try { return eval(text); } catch (e) { return e.name; } };
+		[tries("tries('1')"), tries("2")].join()`, "test.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := value.String(), "EvalError,EvalError"; got != want {
+		t.Errorf("a text in the one let through, and the one after it: got %q, want %q", got, want)
+	}
+
+	for _, source := range textAsCode {
+		ctx.AllowNextCodeGenerationFromStrings(true)
+		if err := runs(t, ctx, source); err != "" {
+			t.Errorf("the next: %s: %s", source, err)
+		}
+		if err := runs(t, ctx, source); !strings.HasPrefix(err, "EvalError: ") {
+			t.Errorf("the one after: %s: got %q, want an EvalError", source, err)
+		}
+	}
+
+	// One that is no code was the next all the same.
+	ctx.AllowNextCodeGenerationFromStrings(true)
+	if err := runs(t, ctx, `eval("this is no code")`); !strings.HasPrefix(err, "SyntaxError: ") {
+		t.Errorf("no code: got %q, want a SyntaxError", err)
+	}
+	if err := runs(t, ctx, `eval("1")`); !strings.HasPrefix(err, "EvalError: ") {
+		t.Errorf("after one that is no code: got %q, want an EvalError", err)
+	}
+
+	// What is no text takes nothing of it, and runs nothing.
+	ctx.AllowNextCodeGenerationFromStrings(true)
+	if err := runs(t, ctx, `
+		const given = { toString() { throw new Error("asked for its text"); } };
+		if (eval(given) !== given || eval(1) !== 1) throw new Error("not given back");
+		eval("1");
+	`); err != "" {
+		t.Errorf("no text first: %s", err)
+	}
+
+	ctx.AllowNextCodeGenerationFromStrings(true)
+	ctx.AllowNextCodeGenerationFromStrings(false)
+	if err := runs(t, ctx, `eval("1")`); !strings.HasPrefix(err, "EvalError: ") {
+		t.Errorf("taken back: got %q, want an EvalError", err)
+	}
+}
