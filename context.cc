@@ -182,12 +182,6 @@ ModifyCodeGenerationFromStringsResult CodeGenerationFromStrings(
   return {true, {}};
 }
 
-void ContextAllowNextCodeGenerationFromStrings(ContextPtr ctx, int allow) {
-  LOCAL_CONTEXT(ctx);
-  local_ctx->SetEmbedderDataV3(ContextDataIndex::NEXT,
-                               Boolean::New(iso, allow != 0));
-}
-
 void ContextAllowWasmCodeGeneration(ContextPtr ctx, int allow) {
   LOCAL_CONTEXT(ctx);
   local_ctx->SetEmbedderDataV3(ContextDataIndex::WASM,

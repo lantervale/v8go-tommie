@@ -129,6 +129,10 @@ extern RtnValue FunctionCall(ValuePtr ptr,
                              ValuePtr recv,
                              int argc,
                              ValuePtr argv[]);
+extern RtnValue FunctionCallGeneratingCode(ValuePtr ptr,
+                                           ValuePtr recv,
+                                           int argc,
+                                           ValuePtr argv[]);
 RtnValue FunctionNewInstance(ValuePtr ptr, int argc, ValuePtr args[]);
 ValuePtr FunctionSourceMapUrl(ValuePtr ptr);
 

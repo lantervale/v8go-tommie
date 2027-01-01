@@ -35,8 +35,8 @@ enum ContextDataIndex {
   // AllowWasmCodeGeneration.
   WASM = 2,
 
-  // Is true where the next text may become code though no other may, see
-  // AllowNextCodeGenerationFromStrings.
+  // Is true while FunctionCallGeneratingCode has used none of the one text
+  // that it may turn into code.
   NEXT = 3,
 };
 
@@ -89,8 +89,6 @@ extern RtnValue RunScript(ContextPtr ctx_ptr,
                           const char* source,
                           const char* origin);
 extern void ContextAllowCodeGenerationFromStrings(ContextPtr ctx, int allow);
-extern void ContextAllowNextCodeGenerationFromStrings(ContextPtr ctx,
-                                                      int allow);
 extern void ContextAllowWasmCodeGeneration(ContextPtr ctx, int allow);
 extern void ContextSetCodeGenerationErrors(ContextPtr ctx,
                                            const char* text,
