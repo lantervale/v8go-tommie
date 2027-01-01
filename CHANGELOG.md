@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add `Module.Delete`, to release a module before its isolate is disposed.
 - Add `NewCPUProfilerWithOptions`, with eager code logging and per-sample timestamps.
 - Add `NewPlainFunctionTemplate`, for callbacks of plain Go values that cross into Go once per call.
+- Add `Context.AllowCodeGenerationFromStrings`, `Context.AllowWasmCodeGeneration` and `Context.SetCodeGenerationErrors`, to forbid `eval`, the `Function` constructors and WebAssembly in a context, and `Function.CallGeneratingCode`, to compile one text all the same.
 - Add `Isolate.AdjustExternalMemory`, to tell V8 of the memory outside its heap that JavaScript objects keep alive.
 
 ### Changed

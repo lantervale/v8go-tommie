@@ -540,6 +540,44 @@ RtnValue FunctionCall(ValuePtr ptr, ValuePtr recv, int argc, ValuePtr args[]) {
   return rtn;
 }
 
+RtnValue FunctionCallGeneratingCode(ValuePtr ptr,
+                                    ValuePtr recv,
+                                    int argc,
+                                    ValuePtr args[]) {
+  LOCAL_VALUE(ptr)
+
+  RtnValue rtn = {};
+  Local<Function> fn = Local<Function>::Cast(value);
+  std::vector<Local<Value>> argv(argc);
+  buildCallArguments(&argv, iso, args);
+
+  Local<Value> local_recv = recv->ptr.Get(iso);
+
+  // Nothing but the call stands between the allowance and its end: an error is
+  // read only afterwards, as its toString may be the scripts', and so do the
+  // microtasks that the end of a call runs wait for the next one.
+  MaybeLocal<Value> called;
+  {
+    Isolate::SuppressMicrotaskExecutionScope wait(iso);
+    local_ctx->SetEmbedderDataV3(ContextDataIndex::NEXT, True(iso));
+    called = fn->Call(local_ctx, local_recv, argv.size(), argv.data());
+    local_ctx->SetEmbedderDataV3(ContextDataIndex::NEXT, False(iso));
+  }
+
+  Local<Value> result;
+  if (!called.ToLocal(&result)) {
+    rtn.error = ExceptionError(try_catch, iso, local_ctx);
+    return rtn;
+  }
+  m_value* rtnval = new m_value;
+  rtnval->id = 0;
+  rtnval->iso = iso;
+  rtnval->ctx = ctx;
+  rtnval->ptr = Global<Value>(iso, result);
+  rtn.value = tracked_value(ctx, rtnval);
+  return rtn;
+}
+
 RtnValue FunctionNewInstance(ValuePtr ptr, int argc, ValuePtr args[]) {
   LOCAL_VALUE(ptr)
   RtnValue rtn = {};

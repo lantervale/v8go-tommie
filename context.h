@@ -6,6 +6,7 @@
 
 #ifdef __cplusplus
 
+#include "deps/include/v8-callbacks.h"
 #include "deps/include/v8-persistent-handle.h"
 
 #include <unordered_map>
@@ -29,6 +30,14 @@ enum ContextDataIndex {
   // Is an integer "handle" created in Go code, so given a specific V8 context,
   // Go code can find its corresponding *Context value.
   REF = 1,
+
+  // Is false where the context may not compile WebAssembly, see
+  // AllowWasmCodeGeneration.
+  WASM = 2,
+
+  // Is true while FunctionCallGeneratingCode has used none of the one text
+  // that it may turn into code.
+  NEXT = 3,
 };
 
 struct m_ctx {
@@ -42,6 +51,18 @@ struct m_ctx {
   long nextValId = 0;
 };
 typedef m_ctx* ContextPtr;
+
+// WasmCodeGenerationAllowed is what every isolate asks before it compiles
+// WebAssembly.
+extern bool WasmCodeGenerationAllowed(v8::Local<v8::Context> context,
+                                      v8::Local<v8::String> source);
+
+// CodeGenerationFromStrings is what every isolate asks of a text that its
+// context may not turn into code.
+extern v8::ModifyCodeGenerationFromStringsResult CodeGenerationFromStrings(
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> source,
+    bool is_code_like);
 
 extern m_value* tracked_value(m_ctx* ctx, m_value* val);
 extern m_value* track_value(m_ctx* ctx, v8::Local<v8::Value> val);
@@ -67,6 +88,13 @@ extern void ContextFree(ContextPtr ctx);
 extern RtnValue RunScript(ContextPtr ctx_ptr,
                           const char* source,
                           const char* origin);
+extern void ContextAllowCodeGenerationFromStrings(ContextPtr ctx, int allow);
+extern void ContextAllowWasmCodeGeneration(ContextPtr ctx, int allow);
+extern void ContextSetCodeGenerationErrors(ContextPtr ctx,
+                                           const char* text,
+                                           int text_len,
+                                           const char* wasm,
+                                           int wasm_len);
 
 #ifdef __cplusplus
 }  // extern "C"
